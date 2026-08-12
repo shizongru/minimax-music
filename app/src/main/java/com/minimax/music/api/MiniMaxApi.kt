@@ -42,8 +42,11 @@ class MiniMaxApi(private val client: OkHttpClient = newClient()) {
             .put("output_format", "url")
         if (instrumental) {
             payload.put("is_instrumental", true)
-        } else {
+        } else if (lyrics.isNotBlank()) {
             payload.put("lyrics", lyrics)
+        } else {
+            // 歌词留空：交给 MiniMax 内置自动写词（用户歌词不经 AI，此处是 MiniMax 自带能力）
+            payload.put("lyrics_optimizer", true)
         }
 
         var attempt = 0

@@ -9,57 +9,42 @@ import java.util.concurrent.TimeUnit
 
 /**
  * 优化大模型（OpenAI 兼容接口，如 deepseek）：
- * 按用户自定义的精简指令，把想法与用户歌词压缩到 music-3.0 的字数限制内。
+ * 仅负责把用户的创作想法精简为 MiniMax music-3.0 的 prompt（≤2000 字符）。
+ * 歌词不经过 AI——用户输入什么就原样使用。
  */
 class LlmApi(private val client: OkHttpClient = newClient()) {
 
-    data class Result(val prompt: String, val lyrics: String)
+    data class Result(val prompt: String)
 
     /**
      * @param idea       用户输入的创作想法（可几千字，也可几十字）
-     * @param userLyrics 用户自己输入的歌词（可超限，由 AI 精简到 ≤3500）
-     * @param instrumental 是否纯音乐
-     * @param duration   时长档位: short / standard / long
+     * @param duration   时长档位: short / standard / long（在 prompt 中体现）
      * @param optimizeInstruction 用户自定义的精简指令（默认内置一套）
      */
     fun transform(
         idea: String,
-        userLyrics: String,
-        instrumental: Boolean,
         duration: String,
         optimizeInstruction: String,
         baseUrl: String,
         apiKey: String,
         model: String,
     ): Result {
-        val modeHint = if (instrumental) {
-            "这是一首【纯音乐】。lyrics 必须输出空字符串，忽略用户提供的歌词。prompt 描述包含情绪、速度(BPM)、乐器配置、场景。"
-        } else {
-            "这是【带歌词的歌曲】。若用户提供了歌词，精简它；若用户没提供歌词，根据想法创作歌词。"
-        }
         val durationHint = when (duration) {
-            "short" -> "短歌：2 段结构（1 主歌 + 1 副歌），时长约 1-2 分钟"
-            "long" -> "长歌：6 段结构，时长 4 分钟以上"
-            else -> "标准歌：4 段结构（2 主歌 + 2 副歌 + 桥段 + 尾奏），时长 3-4 分钟"
+            "short" -> "在 prompt 中体现：短曲目，时长约 1-2 分钟"
+            "long" -> "在 prompt 中体现：长曲目，时长 4 分钟以上"
+            else -> "在 prompt 中体现：标准曲目，时长 3-4 分钟"
         }
 
         val system = """
             $optimizeInstruction
 
             附加要求：
-            1. $modeHint
-            2. 时长档位：$durationHint
-            3. prompt 必须 ≤2000 字符；歌词必须 ≤3500 字符（硬性限制，超了必须压缩到限制内）
-            4. 只输出 JSON：{"prompt": "...", "lyrics": "..."}
+            1. $durationHint
+            2. prompt 总字符数必须 ≤2000（硬性限制，超了必须压缩到限制内）
+            3. 只输出 JSON：{"prompt": "..."}
         """.trimIndent()
 
-        val userContent = buildString {
-            append("【创作想法】\n$idea\n\n")
-            if (!instrumental && userLyrics.isNotBlank()) {
-                append("【用户提供的歌词（可能超字数，请精简到 3500 字符内）】\n$userLyrics\n\n")
-            }
-            append("请按你的指令处理并输出 JSON。")
-        }
+        val userContent = "【创作想法】\n$idea\n\n请按指令精简并输出 JSON。"
 
         val body = JSONObject()
             .put("model", model)
@@ -84,11 +69,11 @@ class LlmApi(private val client: OkHttpClient = newClient()) {
             val json = JSONObject(text)
             val content = json.getJSONArray("choices")
                 .getJSONObject(0).getJSONObject("message").getString("content")
-            return parseJson(content)
+            return Result(parsePrompt(content))
         }
     }
 
-    private fun parseJson(raw: String): Result {
+    private fun parsePrompt(raw: String): String {
         var s = raw.trim()
         // 去掉可能的 ```json 包裹
         if (s.startsWith("```")) {
@@ -100,9 +85,8 @@ class LlmApi(private val client: OkHttpClient = newClient()) {
         if (start >= 0 && end > start) s = s.substring(start, end + 1)
         val obj = JSONObject(s)
         val prompt = obj.optString("prompt", "").trim()
-        val lyrics = obj.optString("lyrics", "").trim()
         if (prompt.isEmpty()) throw ApiException("优化模型返回的 prompt 为空，请重试")
-        return Result(prompt, lyrics)
+        return prompt
     }
 
     companion object {

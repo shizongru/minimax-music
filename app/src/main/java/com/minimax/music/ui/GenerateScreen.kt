@@ -66,7 +66,6 @@ fun GenerateScreen(
     var idea by rememberSaveable { mutableStateOf("") }
     var userLyrics by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
-    var lyrics by rememberSaveable { mutableStateOf("") }
     var currentTs by rememberSaveable { mutableStateOf(0L) }
     var working by remember { mutableStateOf(false) }
     var paramsReady by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +80,7 @@ fun GenerateScreen(
         idea = r.idea
         userLyrics = r.userLyrics
         prompt = r.prompt
-        lyrics = r.lyrics
+        userLyrics = r.lyrics
         settings.model = r.model
         settings.sampleRate = r.sampleRate
         settings.format = r.format
@@ -127,7 +126,7 @@ fun GenerateScreen(
         )
 
         if (!settings.instrumental) {
-            Text("歌词（你自己写，AI 会精简到 3500 字符内）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("歌词（自己写，原样使用）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = userLyrics,
                 onValueChange = { userLyrics = it },
@@ -140,7 +139,7 @@ fun GenerateScreen(
                         CharCounter(userLyrics.length, 3500, Modifier.weight(1f))
                         if (userLyrics.length > 3500) {
                             Text(
-                                " 已超限，AI 会帮你压缩",
+                                " 已超过 3500 上限（MiniMax 可能报错）",
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.labelSmall,
                             )
@@ -184,21 +183,21 @@ fun GenerateScreen(
                 onCheckedChange = {
                     settings.instrumental = it
                     paramsReady = false
-                    prompt = ""; lyrics = ""; userLyrics = ""
+                    prompt = ""; userLyrics = ""
                     resultInfo = ""
                 },
                 enabled = !working,
             )
         }
 
-        // ===== ① 精简 =====
+        // ===== ① 精简 prompt =====
         Button(
             onClick = {
                 scope.launch {
                     working = true
                     doneFile = null
                     resultInfo = ""
-                    statusText = "⏳ AI 正在按字数要求精简…"
+                    statusText = "⏳ AI 正在把想法精简为 prompt（≤2000 字符）…"
                     try {
                         if (settings.minimaxKey.isBlank()) { statusText = "❌ 请先到「设置」页填写 MiniMax API Key"; return@launch }
                         if (settings.llmKey.isBlank()) { statusText = "❌ 请先到「设置」页填写优化模型 API Key"; return@launch }
@@ -206,8 +205,6 @@ fun GenerateScreen(
                         val llm = withContext(Dispatchers.IO) {
                             LlmApi(llmClient).transform(
                                 idea = idea,
-                                userLyrics = userLyrics,
-                                instrumental = settings.instrumental,
                                 duration = settings.duration,
                                 optimizeInstruction = settings.optimizePrompt,
                                 baseUrl = settings.llmBase,
@@ -216,7 +213,6 @@ fun GenerateScreen(
                             )
                         }
                         prompt = llm.prompt
-                        lyrics = llm.lyrics
                         paramsReady = true
                         currentTs = history.add(
                             HistoryStore.Record(
@@ -225,7 +221,7 @@ fun GenerateScreen(
                                 userLyrics = userLyrics,
                                 optInstr = settings.optimizePrompt,
                                 prompt = llm.prompt,
-                                lyrics = llm.lyrics,
+                                lyrics = userLyrics,
                                 model = settings.model,
                                 sampleRate = settings.sampleRate,
                                 format = settings.format,
@@ -235,9 +231,11 @@ fun GenerateScreen(
                                 error = "",
                             )
                         )
-                        val overPrompt = if (llm.prompt.length > 2000) "⚠️ prompt 仍超 2000，请手动删减或重新精简" else ""
-                        val overLyrics = if (!settings.instrumental && llm.lyrics.length > 3500) "⚠️ 歌词仍超 3500，请手动删减" else ""
-                        statusText = "✅ 精简完成！${overPrompt}${overLyrics}".trimEnd()
+                        statusText = if (llm.prompt.length > 2000) {
+                            "✅ 精简完成，但 prompt 仍超 2000，请手动删减或重新精简"
+                        } else {
+                            "✅ 精简完成！可修改下方 prompt，然后点「生成音乐」"
+                        }
                     } catch (e: Exception) {
                         statusText = "❌ ${e.message}"
                     } finally {
@@ -248,7 +246,7 @@ fun GenerateScreen(
             modifier = Modifier.fillMaxWidth(),
             enabled = !working,
         ) {
-            Text("① AI 精简 prompt 与歌词")
+            Text("① AI 精简 prompt")
         }
 
         // ===== 精简结果（可手改）=====
@@ -266,19 +264,6 @@ fun GenerateScreen(
                         enabled = !working,
                         minLines = 4,
                     )
-                    if (!settings.instrumental) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("精简后的歌词", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            CharCounter(lyrics.length, 3500)
-                        }
-                        OutlinedTextField(
-                            value = lyrics,
-                            onValueChange = { lyrics = it },
-                            modifier = Modifier.fillMaxWidth().height(180.dp),
-                            enabled = !working,
-                            minLines = 8,
-                        )
-                    }
                 }
             }
 
@@ -289,7 +274,11 @@ fun GenerateScreen(
                         working = true
                         doneFile = null
                         resultInfo = ""
-                        statusText = "② 正在调用 ${settings.model} 生成音乐…"
+                        if (!settings.instrumental && userLyrics.length > 3500) {
+                            statusText = "⚠️ 歌词已超过 3500 字符，MiniMax 可能报错，仍尝试发送…"
+                        } else {
+                            statusText = "② 正在调用 ${settings.model} 生成音乐…"
+                        }
                         try {
                             val song = withContext(Dispatchers.IO) {
                                 minimaxClient.generate(
@@ -297,7 +286,7 @@ fun GenerateScreen(
                                     apiKey = settings.minimaxKey,
                                     model = settings.model,
                                     prompt = prompt,
-                                    lyrics = lyrics,
+                                    lyrics = userLyrics,
                                     instrumental = settings.instrumental,
                                     sampleRate = settings.sampleRate,
                                     format = settings.format,

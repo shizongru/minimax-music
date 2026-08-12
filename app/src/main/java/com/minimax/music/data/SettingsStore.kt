@@ -70,10 +70,10 @@ class SettingsStore(context: Context) {
         set(value) { _optimizePrompt.value = value; sp.edit().putString("optimize_prompt", value).apply() }
 
     companion object {
-        /** 默认精简指令：用户可修改 */
-        const val DEFAULT_OPTIMIZE = "你是专业音乐制作人，把创作素材精简为 MiniMax music-3.0 的输入参数。\n\n" +
-            "【prompt 精简】把创作想法提炼为风格描述：保留风格、情绪、速度(BPM)、乐器、场景、人声等关键信息，删除冗余，总字符数必须 ≤2000。\n\n" +
-            "【歌词精简】若用户提供了歌词：保留原意与完整段落，删掉冗余字词句，每句一行，保留 [Verse] [Chorus] 等结构标签，总字符数必须 ≤3500。若用户没提供歌词：根据想法创作带结构标签的完整歌词，结构符合时长档位（short:2段 / standard:4段 / long:6段）。\n\n" +
-            "【输出】只输出 JSON：{\"prompt\": \"...\", \"lyrics\": \"...\"}，不要任何其他文字或代码块标记。"
+        /** 默认精简指令：只精简 prompt，歌词不经 AI。用户可修改 */
+        const val DEFAULT_OPTIMIZE = "你是专业音乐制作人，把用户的创作想法提炼为 MiniMax music-3.0 的 prompt。\n\n" +
+            "要求：保留风格、情绪、速度(BPM)、乐器、场景、人声等关键信息；删除一切冗余文字；用最紧凑的表述；" +
+            "总字符数必须 ≤2000。\n\n" +
+            "【输出】只输出 JSON：{\"prompt\": \"...\"}，不要任何其他文字或代码块标记。"
     }
 }
