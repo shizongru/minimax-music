@@ -90,10 +90,14 @@ fun HistoryScreen(
                     Text("🕐 ${formatTs(rec.ts)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                     Text("状态：${statusLabel(rec.status)}", fontSize = 13.sp)
                     Text("模型 ${rec.model} · ${rec.sampleRate}Hz · ${rec.format} · ${durationLabel(rec.duration)} · ${if (rec.instrumental) "纯音乐" else "带歌词"}", fontSize = 12.sp)
-                    Text("Prompt：", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (rec.userLyrics.isNotBlank()) {
+                        Text("我的歌词（精简前）：", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(rec.userLyrics, fontSize = 12.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text("精简后 Prompt：", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(rec.prompt, fontSize = 12.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                     if (!rec.instrumental && rec.lyrics.isNotBlank()) {
-                        Text("歌词：", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("精简后歌词：", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Text(rec.lyrics, fontSize = 12.sp, maxLines = 8, overflow = TextOverflow.Ellipsis)
                     }
                     if (rec.error.isNotBlank()) {

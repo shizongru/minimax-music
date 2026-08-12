@@ -14,8 +14,10 @@ class HistoryStore(context: Context) {
     data class Record(
         val ts: Long,
         val idea: String,
-        val prompt: String,
-        val lyrics: String,
+        val userLyrics: String,      // 用户自己输入的歌词
+        val optInstr: String,        // 当时使用的精简指令
+        val prompt: String,          // AI 精简后的 prompt
+        val lyrics: String,          // AI 精简后的歌词
         val model: String,
         val sampleRate: String,
         val format: String,
@@ -66,6 +68,8 @@ class HistoryStore(context: Context) {
                 JSONObject()
                     .put("ts", r.ts)
                     .put("idea", r.idea)
+                    .put("userLyrics", r.userLyrics)
+                    .put("optInstr", r.optInstr)
                     .put("prompt", r.prompt)
                     .put("lyrics", r.lyrics)
                     .put("model", r.model)
@@ -89,6 +93,8 @@ class HistoryStore(context: Context) {
                 Record(
                     ts = o.optLong("ts", 0),
                     idea = o.optString("idea", ""),
+                    userLyrics = o.optString("userLyrics", ""),
+                    optInstr = o.optString("optInstr", ""),
                     prompt = o.optString("prompt", ""),
                     lyrics = o.optString("lyrics", ""),
                     model = o.optString("model", "music-3.0"),
