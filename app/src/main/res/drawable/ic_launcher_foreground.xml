@@ -4,8 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 简约音符：两个圆 + 两条竖线 -->
+    <!-- 音符 + 声波：两圆音符（主）与三条声波线（右） -->
+    <!-- 音符头 1 -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M42,36 L42,68 A8,8 0 1 0 46,74 L46,44 L66,40 L66,62 A8,8 0 1 0 70,68 L70,34 Z" />
+        android:pathData="M38,44 A11,11 0 1 0 50,52 L50,34 L72,29 L72,47 L52,52 L52,26 L50,26 Z" />
+    <!-- 音符头 2（斜点） -->
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M60,64 A8,8 0 1 0 70,70 L70,58 L60,58 Z" />
+    <!-- 声波线 -->
+    <path
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M20,58 Q25,52 25,58 T30,58 M20,72 Q25,66 25,72 T30,72 M20,44 Q25,38 25,44 T30,44" />
 </vector>
