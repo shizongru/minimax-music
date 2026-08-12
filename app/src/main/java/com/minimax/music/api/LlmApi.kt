@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
  * 优化大模型（OpenAI 兼容接口，如 deepseek）：
  * 把用户的创作想法转换为符合 MiniMax music-3.0 要求的 prompt 与歌词。
  */
-class LlmApi(private val client: OkHttpClient) {
+class LlmApi(private val client: OkHttpClient = newClient()) {
 
     data class Result(val prompt: String, val lyrics: String)
 

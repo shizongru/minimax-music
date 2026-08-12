@@ -62,11 +62,8 @@ fun App() {
     val context = LocalContext.current
     val settings = remember { SettingsStore(context.applicationContext) }
     val llmClient = remember { LlmApi.newClient() }
-    val minimaxClient = remember { MiniMaxApi.newClient() }
+    val minimaxClient = remember { MiniMaxApi() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
-
-    if (tab == 0) GenerateScreen(settings, llmClient, minimaxClient)
-    else SettingsScreen(settings)
 
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         Row(
@@ -82,6 +79,10 @@ fun App() {
         }
         Spacer(Modifier.height(8.dp))
         HorizontalDivider()
+        when (tab) {
+            0 -> GenerateScreen(settings, llmClient, minimaxClient)
+            else -> SettingsScreen(settings)
+        }
     }
 }
 

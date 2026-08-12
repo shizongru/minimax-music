@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
  * MiniMax music-3.0 音乐生成接口。
  * 流程：POST /music_generation → status=1 时每 10s 重试同一请求 → status=2 拿到 audio_url → 下载。
  */
-class MiniMaxApi(private val client: OkHttpClient) {
+class MiniMaxApi(private val client: OkHttpClient = newClient()) {
 
     data class SongResult(val audioUrl: String, val durationMs: Long, val sampleRate: Int)
 
